@@ -11,7 +11,7 @@ export async function PATCH(
   try {
     const { id, pid } = await params;
     const body = await req.json();
-    const { name, address, canDrive, seats } = body;
+    const { name, address, canDrive, seats, lat, lng } = body;
 
     const existing = await db.query.participants.findFirst({
       where: and(eq(participants.id, pid), eq(participants.eventId, id)),
@@ -20,23 +20,31 @@ export async function PATCH(
       return NextResponse.json({ error: "Teilnehmer nicht gefunden" }, { status: 404 });
     }
 
-    // Re-geocode only if address changed
-    let lat = existing.lat;
-    let lng = existing.lng;
-    if (address !== undefined && address !== existing.address) {
-      const geo = await geocodeAddress(address);
-      lat = geo?.lat ?? null;
-      lng = geo?.lng ?? null;
-    }
-
     const updates: Record<string, unknown> = {};
     if (name !== undefined) updates.name = name;
-    if (address !== undefined) updates.address = address;
-    if (address !== undefined) { updates.lat = lat; updates.lng = lng; }
-    if (canDrive !== undefined) updates.canDrive = !!canDrive;
-    if (seats !== undefined) updates.seats = canDrive ? (seats ?? 0) : 0;
-    // If canDrive changed to false, reset seats
-    if (canDrive === false) updates.seats = 0;
+
+    if (address !== undefined) {
+      updates.address = address;
+
+      if (typeof lat === "number" && typeof lng === "number") {
+        // Coords came from autocomplete — use directly, no re-geocode needed
+        updates.lat = lat;
+        updates.lng = lng;
+      } else if (address !== existing.address) {
+        // Address changed manually — geocode it
+        const geo = await geocodeAddress(address);
+        updates.lat = geo?.lat ?? null;
+        updates.lng = geo?.lng ?? null;
+      }
+      // address unchanged and no new coords → keep existing lat/lng
+    }
+
+    if (canDrive !== undefined) {
+      updates.canDrive = !!canDrive;
+      updates.seats = canDrive ? (seats ?? existing.seats ?? 0) : 0;
+    } else if (seats !== undefined) {
+      updates.seats = seats;
+    }
 
     await db.update(participants).set(updates).where(eq(participants.id, pid));
 

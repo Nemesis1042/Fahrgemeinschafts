@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { OptimizeResult } from "@/lib/optimize";
-import AddressInput from "@/components/AddressInput";
+import AddressInput, { SelectedLocation } from "@/components/AddressInput";
 
 interface Participant {
   id: string;
@@ -57,6 +57,9 @@ interface EditModalProps {
 function EditModal({ eventId, participant: p, onClose, onSaved }: EditModalProps) {
   const [name, setName] = useState(p.name);
   const [address, setAddress] = useState(p.address);
+  const [addressCoords, setAddressCoords] = useState<{ lat: number; lng: number } | null>(
+    p.lat !== null && p.lng !== null ? { lat: p.lat, lng: p.lng } : null
+  );
   const [canDrive, setCanDrive] = useState(p.canDrive);
   const [seats, setSeats] = useState(p.seats || 3);
   const [saving, setSaving] = useState(false);
@@ -73,7 +76,14 @@ function EditModal({ eventId, participant: p, onClose, onSaved }: EditModalProps
       const res = await fetch(`/api/events/${eventId}/participants/${p.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, address, canDrive, seats: canDrive ? seats : 0 }),
+        body: JSON.stringify({
+          name,
+          address,
+          canDrive,
+          seats: canDrive ? seats : 0,
+          lat: addressCoords?.lat,
+          lng: addressCoords?.lng,
+        }),
       });
       if (!res.ok) {
         const d = await res.json();
@@ -155,10 +165,16 @@ function EditModal({ eventId, participant: p, onClose, onSaved }: EditModalProps
               )}
               <AddressInput
                 value={address}
-                onChange={(v) => { setAddress(v); setGeocodeStatus(null); }}
+                onChange={(v) => { setAddress(v); setGeocodeStatus(null); setAddressCoords(null); }}
+                onLocationSelect={(loc: SelectedLocation) => {
+                  setAddress(loc.address);
+                  setAddressCoords(loc);
+                  setGeocodeStatus(null);
+                }}
                 placeholder="Straße, Hausnr., PLZ Stadt"
                 required
                 hasError={geocodeStatus === "failed"}
+                confirmed={addressCoords !== null && geocodeStatus !== "failed"}
               />
             </div>
 
