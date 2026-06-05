@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import AddressInput from "@/components/AddressInput";
 
 export default function JoinPage() {
   const { code } = useParams<{ code: string }>();
@@ -135,17 +136,12 @@ export default function JoinPage() {
             <div className="space-y-1">
               <label className="block text-sm font-semibold text-gray-700">Deine Adresse</label>
               <p className="text-xs text-gray-400 -mt-0.5">Wo soll dich der Fahrer abholen?</p>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm select-none">📍</span>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Musterstraße 5, 80333 München"
-                  required
-                  className="w-full border border-gray-200 bg-white/70 rounded-xl pl-9 pr-4 py-3 text-gray-900 placeholder-gray-400 transition-all"
-                />
-              </div>
+              <AddressInput
+                value={address}
+                onChange={setAddress}
+                placeholder="Musterstraße 5, 80333 München"
+                required
+              />
             </div>
 
             {/* Driver toggle */}

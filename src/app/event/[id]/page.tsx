@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { OptimizeResult } from "@/lib/optimize";
+import AddressInput from "@/components/AddressInput";
 
 interface Participant {
   id: string;
@@ -152,17 +153,13 @@ function EditModal({ eventId, participant: p, onClose, onSaved }: EditModalProps
               {geocodeStatus === "failed" && (
                 <p className="text-xs text-amber-600 font-medium">⚠️ Bitte genauer eingeben</p>
               )}
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm select-none">📍</span>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => { setAddress(e.target.value); setGeocodeStatus(null); }}
-                  required
-                  placeholder="Straße, Hausnr., PLZ Stadt"
-                  className={`w-full border rounded-xl pl-9 pr-4 py-3 bg-white/70 text-gray-900 placeholder-gray-400 transition-all ${geocodeStatus === "failed" ? "border-amber-300 focus:border-amber-500" : "border-gray-200"}`}
-                />
-              </div>
+              <AddressInput
+                value={address}
+                onChange={(v) => { setAddress(v); setGeocodeStatus(null); }}
+                placeholder="Straße, Hausnr., PLZ Stadt"
+                required
+                hasError={geocodeStatus === "failed"}
+              />
             </div>
 
             {/* Driver toggle */}
@@ -490,7 +487,7 @@ export default function EventPage() {
                 )}
               </button>
 
-              {result && <CarpoolResult result={result} />}
+              {result && <CarpoolResult result={result} destination={event.destination} />}
             </div>
           )}
         </div>
@@ -499,9 +496,26 @@ export default function EventPage() {
   );
 }
 
+// ── Maps Route URL ──────────────────────────────────────────────────────────
+
+function mapsRouteUrl(
+  driverAddress: string,
+  passengerAddresses: string[],
+  destination: string
+): string {
+  const base = "https://www.google.com/maps/dir/?api=1";
+  const origin = `&origin=${encodeURIComponent(driverAddress)}`;
+  const dest = `&destination=${encodeURIComponent(destination)}`;
+  const waypoints =
+    passengerAddresses.length > 0
+      ? `&waypoints=${passengerAddresses.map(encodeURIComponent).join("|")}`
+      : "";
+  return base + origin + dest + waypoints;
+}
+
 // ── Carpool Result ──────────────────────────────────────────────────────────
 
-function CarpoolResult({ result }: { result: OptimizeResult }) {
+function CarpoolResult({ result, destination }: { result: OptimizeResult; destination: string }) {
   return (
     <div className="mt-6 space-y-3 animate-fade-in">
       <div className="flex items-center gap-2">
@@ -510,7 +524,13 @@ function CarpoolResult({ result }: { result: OptimizeResult }) {
         <div className="h-px flex-1 bg-gray-100" />
       </div>
 
-      {result.carpools.map((c, i) => (
+      {result.carpools.map((c, i) => {
+        const mapsUrl = mapsRouteUrl(
+          c.driver.address,
+          c.passengers.map(p => p.address),
+          destination
+        );
+        return (
         <div key={i} className="rounded-2xl border border-gray-100 bg-white overflow-hidden shadow-sm">
           <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-emerald-50 to-teal-50 border-b border-emerald-100/60">
             <InitialAvatarSmall name={c.driver.name} driver={true} />
@@ -518,13 +538,24 @@ function CarpoolResult({ result }: { result: OptimizeResult }) {
               <p className="font-bold text-gray-900 text-sm leading-tight">{c.driver.name}</p>
               <p className="text-xs text-gray-400 truncate">{c.driver.address}</p>
             </div>
-            {c.totalDetourKm > 0.1 ? (
-              <span className="text-xs font-medium text-teal-600 bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 shrink-0">
-                +{c.totalDetourKm.toFixed(1)} km
-              </span>
-            ) : (
-              <span className="text-xs font-medium text-gray-400 shrink-0">Direktroute</span>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              {c.totalDetourKm > 0.1 ? (
+                <span className="text-xs font-medium text-teal-600 bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5">
+                  +{c.totalDetourKm.toFixed(1)} km
+                </span>
+              ) : (
+                <span className="text-xs font-medium text-gray-400">Direktroute</span>
+              )}
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Route in Google Maps öffnen"
+                className="flex items-center gap-1 text-xs font-semibold text-white bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 rounded-lg px-2.5 py-1 transition-all shadow-sm hover:shadow-md"
+              >
+                🗺️ Route
+              </a>
+            </div>
           </div>
           {c.passengers.length === 0 ? (
             <div className="px-4 py-2.5 text-xs text-gray-400 flex items-center gap-2">
@@ -547,7 +578,8 @@ function CarpoolResult({ result }: { result: OptimizeResult }) {
             </ul>
           )}
         </div>
-      ))}
+        );
+      })}
 
       {result.unassigned.length > 0 && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">

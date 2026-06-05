@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import AddressInput from "@/components/AddressInput";
 
 export default function Home() {
   const router = useRouter();
@@ -78,17 +79,12 @@ export default function Home() {
               <label className="block text-sm font-semibold text-gray-700">
                 Zieladresse
               </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-base select-none">📍</span>
-                <input
-                  type="text"
-                  value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
-                  placeholder="Musterstraße 1, 80333 München"
-                  required
-                  className="w-full border border-gray-200 bg-white/70 rounded-xl pl-9 pr-4 py-3 text-gray-900 placeholder-gray-400 transition-all"
-                />
-              </div>
+              <AddressInput
+                value={destination}
+                onChange={setDestination}
+                placeholder="Musterstraße 1, 80333 München"
+                required
+              />
             </div>
 
             <div className="space-y-1">
