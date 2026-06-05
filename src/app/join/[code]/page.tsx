@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import AddressInput from "@/components/AddressInput";
+import AddressInput, { SelectedLocation } from "@/components/AddressInput";
 
 export default function JoinPage() {
   const { code } = useParams<{ code: string }>();
@@ -16,6 +16,7 @@ export default function JoinPage() {
 
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
+  const [addressCoords, setAddressCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [canDrive, setCanDrive] = useState(false);
   const [seats, setSeats] = useState(3);
   const [loading, setLoading] = useState(false);
@@ -46,7 +47,14 @@ export default function JoinPage() {
       const res = await fetch(`/api/events/${eventId}/participants`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, address, canDrive, seats: canDrive ? seats : 0 }),
+        body: JSON.stringify({
+          name,
+          address,
+          canDrive,
+          seats: canDrive ? seats : 0,
+          lat: addressCoords?.lat,
+          lng: addressCoords?.lng,
+        }),
       });
       if (!res.ok) {
         const d = await res.json();
@@ -138,9 +146,11 @@ export default function JoinPage() {
               <p className="text-xs text-gray-400 -mt-0.5">Wo soll dich der Fahrer abholen?</p>
               <AddressInput
                 value={address}
-                onChange={setAddress}
+                onChange={(v) => { setAddress(v); setAddressCoords(null); }}
+                onLocationSelect={(loc: SelectedLocation) => { setAddress(loc.address); setAddressCoords(loc); }}
                 placeholder="Musterstraße 5, 80333 München"
                 required
+                confirmed={!!addressCoords}
               />
             </div>
 

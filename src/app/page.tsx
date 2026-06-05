@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import AddressInput from "@/components/AddressInput";
+import AddressInput, { SelectedLocation } from "@/components/AddressInput";
 
 export default function Home() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [destination, setDestination] = useState("");
+  const [destCoords, setDestCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [date, setDate] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -20,7 +21,13 @@ export default function Home() {
       const res = await fetch("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, destination, date: date || undefined }),
+        body: JSON.stringify({
+          name,
+          destination,
+          date: date || undefined,
+          lat: destCoords?.lat,
+          lng: destCoords?.lng,
+        }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -81,9 +88,11 @@ export default function Home() {
               </label>
               <AddressInput
                 value={destination}
-                onChange={setDestination}
+                onChange={(v) => { setDestination(v); setDestCoords(null); }}
+                onLocationSelect={(loc: SelectedLocation) => { setDestination(loc.address); setDestCoords(loc); }}
                 placeholder="Musterstraße 1, 80333 München"
                 required
+                confirmed={!!destCoords}
               />
             </div>
 

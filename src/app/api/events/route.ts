@@ -6,12 +6,20 @@ import { nanoid } from "nanoid";
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, destination, date } = await req.json();
+    const { name, destination, date, lat, lng } = await req.json();
     if (!name || !destination) {
       return NextResponse.json({ error: "Name und Ziel sind erforderlich" }, { status: 400 });
     }
 
-    const geo = await geocodeAddress(destination);
+    // Use pre-resolved coords from autocomplete, otherwise geocode
+    let destLat: number | null = typeof lat === "number" ? lat : null;
+    let destLng: number | null = typeof lng === "number" ? lng : null;
+    if (destLat === null || destLng === null) {
+      const geo = await geocodeAddress(destination);
+      destLat = geo?.lat ?? null;
+      destLng = geo?.lng ?? null;
+    }
+
     const id = nanoid();
     const inviteCode = nanoid(8);
 
@@ -19,8 +27,8 @@ export async function POST(req: NextRequest) {
       id,
       name,
       destination,
-      destLat: geo?.lat ?? null,
-      destLng: geo?.lng ?? null,
+      destLat,
+      destLng,
       date: date ?? null,
       inviteCode,
       createdAt: new Date().toISOString(),
