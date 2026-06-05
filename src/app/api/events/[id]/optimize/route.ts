@@ -29,8 +29,9 @@ export async function GET(
     lng: p.lng!,
     canDrive: p.canDrive,
     seats: p.seats,
+    wantsReturn: p.wantsReturn,
   }));
 
-  const result = optimizeCarpools(people, event.destLat, event.destLng);
+  const result = optimizeCarpools(people, event.destLat, event.destLng, event.costPerKm);
   return NextResponse.json(result);
 }

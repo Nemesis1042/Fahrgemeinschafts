@@ -14,6 +14,8 @@ async function main() {
       dest_lng REAL,
       date TEXT,
       invite_code TEXT NOT NULL UNIQUE,
+      admin_pin TEXT,
+      cost_per_km REAL NOT NULL DEFAULT 0.20,
       created_at TEXT NOT NULL
     );
 
@@ -26,10 +28,20 @@ async function main() {
       lng REAL,
       can_drive INTEGER NOT NULL DEFAULT 0,
       seats INTEGER NOT NULL DEFAULT 0,
+      wants_return INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
+
+    -- Add new columns to existing tables if they don't exist
+    ALTER TABLE events ADD COLUMN admin_pin TEXT;
+    ALTER TABLE events ADD COLUMN cost_per_km REAL NOT NULL DEFAULT 0.20;
+    ALTER TABLE participants ADD COLUMN wants_return INTEGER NOT NULL DEFAULT 0;
   `);
   console.log("Database migrated successfully");
 }
 
-main().catch(console.error);
+main().catch((e) => {
+  // Ignore "duplicate column" errors from ALTER TABLE on fresh DBs
+  if (!String(e).includes("duplicate column")) console.error(e);
+  else console.log("Database already up to date");
+});

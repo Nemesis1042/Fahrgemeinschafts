@@ -18,6 +18,7 @@ export default function JoinPage() {
   const [address, setAddress] = useState("");
   const [addressCoords, setAddressCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [canDrive, setCanDrive] = useState(false);
+  const [wantsReturn, setWantsReturn] = useState(false);
   const [seats, setSeats] = useState(3);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -52,6 +53,7 @@ export default function JoinPage() {
           address,
           canDrive,
           seats: canDrive ? seats : 0,
+          wantsReturn,
           lat: addressCoords?.lat,
           lng: addressCoords?.lng,
         }),
@@ -204,6 +206,19 @@ export default function JoinPage() {
                 </div>
               )}
             </div>
+
+            {/* Return trip toggle */}
+            <label className={`flex items-center gap-4 cursor-pointer p-4 rounded-2xl border-2 transition-all ${wantsReturn ? "border-indigo-300 bg-indigo-50/60" : "border-gray-200 bg-gray-50/60"}`}>
+              <div className="relative" onClick={() => setWantsReturn(!wantsReturn)}>
+                <div className={`w-11 h-6 rounded-full transition-all ${wantsReturn ? "bg-indigo-500" : "bg-gray-300"}`}>
+                  <div className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${wantsReturn ? "left-5.5" : "left-0.5"}`} />
+                </div>
+              </div>
+              <div>
+                <p className={`font-bold text-sm ${wantsReturn ? "text-indigo-800" : "text-gray-700"}`}>Ich brauche auch eine Rückfahrt 🔄</p>
+                <p className="text-xs text-gray-400">Wird bei der Optimierung berücksichtigt</p>
+              </div>
+            </label>
 
             {error && (
               <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">

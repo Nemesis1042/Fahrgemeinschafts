@@ -9,6 +9,8 @@ export const events = sqliteTable("events", {
   destLng: real("dest_lng"),
   date: text("date"),
   inviteCode: text("invite_code").notNull().unique(),
+  adminPin: text("admin_pin"),
+  costPerKm: real("cost_per_km").notNull().default(0.20),
   createdAt: text("created_at").notNull(),
 });
 
@@ -23,6 +25,7 @@ export const participants = sqliteTable("participants", {
   lng: real("lng"),
   canDrive: integer("can_drive", { mode: "boolean" }).notNull().default(false),
   seats: integer("seats").notNull().default(0),
+  wantsReturn: integer("wants_return", { mode: "boolean" }).notNull().default(false),
   createdAt: text("created_at").notNull(),
 });
 
