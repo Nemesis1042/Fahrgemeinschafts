@@ -4,6 +4,14 @@ import path from "path";
 const dbPath = path.join(process.cwd(), "src", "db", "app.db");
 const client = createClient({ url: `file:${dbPath}` });
 
+const newColumns = [
+  "ALTER TABLE events ADD COLUMN admin_pin TEXT",
+  "ALTER TABLE events ADD COLUMN cost_per_km REAL NOT NULL DEFAULT 0.20",
+  "ALTER TABLE participants ADD COLUMN wants_return INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE participants ADD COLUMN max_detour_km REAL",
+  "ALTER TABLE participants ADD COLUMN confirmed INTEGER NOT NULL DEFAULT 0",
+];
+
 async function main() {
   await client.executeMultiple(`
     CREATE TABLE IF NOT EXISTS events (
@@ -18,7 +26,6 @@ async function main() {
       cost_per_km REAL NOT NULL DEFAULT 0.20,
       created_at TEXT NOT NULL
     );
-
     CREATE TABLE IF NOT EXISTS participants (
       id TEXT PRIMARY KEY,
       event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
@@ -28,20 +35,17 @@ async function main() {
       lng REAL,
       can_drive INTEGER NOT NULL DEFAULT 0,
       seats INTEGER NOT NULL DEFAULT 0,
+      max_detour_km REAL,
       wants_return INTEGER NOT NULL DEFAULT 0,
+      confirmed INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
-
-    -- Add new columns to existing tables if they don't exist
-    ALTER TABLE events ADD COLUMN admin_pin TEXT;
-    ALTER TABLE events ADD COLUMN cost_per_km REAL NOT NULL DEFAULT 0.20;
-    ALTER TABLE participants ADD COLUMN wants_return INTEGER NOT NULL DEFAULT 0;
   `);
+
+  for (const sql of newColumns) {
+    try { await client.execute(sql); } catch { /* column already exists */ }
+  }
   console.log("Database migrated successfully");
 }
 
-main().catch((e) => {
-  // Ignore "duplicate column" errors from ALTER TABLE on fresh DBs
-  if (!String(e).includes("duplicate column")) console.error(e);
-  else console.log("Database already up to date");
-});
+main().catch(console.error);

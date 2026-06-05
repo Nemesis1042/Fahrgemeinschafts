@@ -11,7 +11,7 @@ export async function PATCH(
   try {
     const { id, pid } = await params;
     const body = await req.json();
-    const { name, address, canDrive, seats, lat, lng, wantsReturn } = body;
+    const { name, address, canDrive, seats, lat, lng, wantsReturn, maxDetourKm } = body;
 
     const existing = await db.query.participants.findFirst({
       where: and(eq(participants.id, pid), eq(participants.eventId, id)),
@@ -37,8 +37,12 @@ export async function PATCH(
     if (canDrive !== undefined) {
       updates.canDrive = !!canDrive;
       updates.seats = canDrive ? (seats ?? existing.seats ?? 0) : 0;
+      updates.maxDetourKm = canDrive && typeof maxDetourKm === "number" ? maxDetourKm : null;
     } else if (seats !== undefined) {
       updates.seats = seats;
+    }
+    if (maxDetourKm !== undefined && canDrive !== false) {
+      updates.maxDetourKm = typeof maxDetourKm === "number" ? maxDetourKm : null;
     }
 
     await db.update(participants).set(updates).where(eq(participants.id, pid));

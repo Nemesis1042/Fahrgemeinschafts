@@ -4,11 +4,12 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { OptimizeResult, Carpool } from "@/lib/optimize";
+import { OptimizeResult, Carpool, Algorithm } from "@/lib/optimize";
 import AddressInput, { SelectedLocation } from "@/components/AddressInput";
 import QRModal from "@/components/QRModal";
 
 const MapPreview = dynamic(() => import("@/components/MapPreview"), { ssr: false });
+const CarpoolDnD = dynamic(() => import("@/components/CarpoolDnD"), { ssr: false });
 
 interface Participant {
   id: string; name: string; address: string; canDrive: boolean;
@@ -236,6 +237,7 @@ export default function EventPage() {
   const { id } = useParams<{ id: string }>();
   const [event, setEvent] = useState<Event | null>(null);
   const [result, setResult] = useState<OptimizeResult | null>(null);
+  const [algorithm, setAlgorithm] = useState<Algorithm>("shortest");
   const [loading, setLoading] = useState(true);
   const [optimizing, setOptimizing] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -268,7 +270,7 @@ export default function EventPage() {
 
   async function optimize() {
     setOptimizing(true);
-    const res = await fetch(`/api/events/${id}/optimize`);
+    const res = await fetch(`/api/events/${id}/optimize?algorithm=${algorithm}`);
     if (res.ok) setResult(await res.json());
     setOptimizing(false);
   }
@@ -525,6 +527,20 @@ export default function EventPage() {
                 </div>
               )}
 
+              {/* Algorithm selector */}
+              <div className="grid grid-cols-3 gap-2 mb-4">
+                {([
+                  ["shortest", "🎯 Kürzeste Strecke"],
+                  ["fewest_cars", "🚗 Wenige Autos"],
+                  ["min_max_detour", "⚖️ Fairer Umweg"],
+                ] as [Algorithm, string][]).map(([alg, label]) => (
+                  <button key={alg} onClick={() => setAlgorithm(alg)}
+                    className={`text-xs font-semibold py-2.5 px-2 rounded-xl border-2 transition-all ${algorithm === alg ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <button onClick={optimize} disabled={optimizing}
                 className="btn-success w-full text-white font-bold py-3.5 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
                 {optimizing ? <><span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />Berechne…</> : "Fahrgemeinschaften berechnen →"}
@@ -533,9 +549,14 @@ export default function EventPage() {
               {result && (
                 <>
                   <button onClick={() => setShowExport(true)} className="mt-3 w-full border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-semibold py-2.5 rounded-xl transition-colors text-sm flex items-center justify-center gap-2">
-                    📤 Ergebnis teilen
+                    📤 Text-Export
                   </button>
-                  <CarpoolResult result={result} destination={event.destination} />
+                  <CarpoolDnD
+                    initial={result}
+                    destination={event.destination}
+                    costPerKm={event.costPerKm}
+                    onExportWhatsApp={(text) => { navigator.clipboard.writeText(text); alert("WhatsApp-Text kopiert!"); }}
+                  />
                 </>
               )}
             </div>

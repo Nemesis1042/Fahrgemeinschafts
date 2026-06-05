@@ -11,7 +11,7 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const { name, address, canDrive, seats, lat, lng, wantsReturn } = await req.json();
+    const { name, address, canDrive, seats, lat, lng, wantsReturn, maxDetourKm } = await req.json();
 
     if (!name || !address) {
       return NextResponse.json({ error: "Name und Adresse sind erforderlich" }, { status: 400 });
@@ -38,6 +38,7 @@ export async function POST(
       lng: resolvedLng,
       canDrive: !!canDrive,
       seats: canDrive ? (seats ?? 0) : 0,
+      maxDetourKm: canDrive && typeof maxDetourKm === "number" ? maxDetourKm : null,
       wantsReturn: !!wantsReturn,
       createdAt: new Date().toISOString(),
     });

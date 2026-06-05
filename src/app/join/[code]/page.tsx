@@ -19,6 +19,7 @@ export default function JoinPage() {
   const [addressCoords, setAddressCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [canDrive, setCanDrive] = useState(false);
   const [wantsReturn, setWantsReturn] = useState(false);
+  const [maxDetourKm, setMaxDetourKm] = useState<number | null>(null);
   const [seats, setSeats] = useState(3);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -54,6 +55,7 @@ export default function JoinPage() {
           canDrive,
           seats: canDrive ? seats : 0,
           wantsReturn,
+          maxDetourKm: canDrive ? maxDetourKm : undefined,
           lat: addressCoords?.lat,
           lng: addressCoords?.lng,
         }),
@@ -202,6 +204,20 @@ export default function JoinPage() {
                     >
                       +
                     </button>
+                  </div>
+
+                  {/* Max detour */}
+                  <div className="mt-3 pt-3 border-t border-emerald-200/60">
+                    <label className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-emerald-800">Max. Umweg</span>
+                      <span className="text-xs font-bold text-emerald-700">{maxDetourKm === null ? "unbegrenzt" : `${maxDetourKm} km`}</span>
+                    </label>
+                    <input type="range" min="0" max="50" step="5" value={maxDetourKm ?? 0}
+                      onChange={(e) => { const v = parseInt(e.target.value); setMaxDetourKm(v === 0 ? null : v); }}
+                      className="w-full accent-emerald-500" />
+                    <div className="flex justify-between text-xs text-emerald-400 mt-0.5">
+                      <span>unbegrenzt</span><span>50 km</span>
+                    </div>
                   </div>
                 </div>
               )}

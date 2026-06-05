@@ -25,7 +25,9 @@ export const participants = sqliteTable("participants", {
   lng: real("lng"),
   canDrive: integer("can_drive", { mode: "boolean" }).notNull().default(false),
   seats: integer("seats").notNull().default(0),
+  maxDetourKm: real("max_detour_km"),
   wantsReturn: integer("wants_return", { mode: "boolean" }).notNull().default(false),
+  confirmed: integer("confirmed", { mode: "boolean" }).notNull().default(false),
   createdAt: text("created_at").notNull(),
 });
 
