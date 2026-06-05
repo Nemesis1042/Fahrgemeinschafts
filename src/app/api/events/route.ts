@@ -1,0 +1,35 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/db";
+import { events } from "@/db/schema";
+import { geocodeAddress } from "@/lib/geocode";
+import { nanoid } from "nanoid";
+
+export async function POST(req: NextRequest) {
+  try {
+    const { name, destination, date } = await req.json();
+    if (!name || !destination) {
+      return NextResponse.json({ error: "Name und Ziel sind erforderlich" }, { status: 400 });
+    }
+
+    const geo = await geocodeAddress(destination);
+    const id = nanoid();
+    const inviteCode = nanoid(8);
+
+    await db.insert(events).values({
+      id,
+      name,
+      destination,
+      destLat: geo?.lat ?? null,
+      destLng: geo?.lng ?? null,
+      date: date ?? null,
+      inviteCode,
+      createdAt: new Date().toISOString(),
+    });
+
+    const event = await db.query.events.findFirst({ where: (e, { eq }) => eq(e.id, id) });
+    return NextResponse.json(event, { status: 201 });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+  }
+}
