@@ -1,11 +1,14 @@
 {
-  "name": "wizardly-villani-804f4d",
-  "version": "0.1.0",
+  "name": "fahrgemeinschaft",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:prod": "node scripts/start.js",
+    "migrate": "node --import tsx/esm src/db/migrate.ts",
+    "deploy": "bash scripts/deploy.sh",
     "lint": "eslint"
   },
   "dependencies": {
@@ -13,6 +16,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@libsql/client": "^0.17.3",
+    "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
     "leaflet": "^1.9.4",
     "nanoid": "^5.1.11",

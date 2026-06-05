@@ -1,8 +1,12 @@
 import { createClient } from "@libsql/client";
 import path from "path";
 
-const dbPath = path.join(process.cwd(), "src", "db", "app.db");
-const client = createClient({ url: `file:${dbPath}` });
+function getDbUrl(): string {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  return `file:${path.join(process.cwd(), "src", "db", "app.db")}`;
+}
+
+const client = createClient({ url: getDbUrl() });
 
 const newColumns = [
   "ALTER TABLE events ADD COLUMN admin_pin TEXT",
@@ -41,11 +45,10 @@ async function main() {
       created_at TEXT NOT NULL
     );
   `);
-
   for (const sql of newColumns) {
-    try { await client.execute(sql); } catch { /* column already exists */ }
+    try { await client.execute(sql); } catch { /* column exists */ }
   }
-  console.log("Database migrated successfully");
+  console.log(`Database migrated: ${getDbUrl()}`);
 }
 
 main().catch(console.error);
