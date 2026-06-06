@@ -11,7 +11,7 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const { name, address, canDrive, seats, lat, lng } = await req.json();
+    const { name, address, canDrive, seats, lat, lng, wantsReturn, maxDetourKm } = await req.json();
 
     if (!name || !address) {
       return NextResponse.json({ error: "Name und Adresse sind erforderlich" }, { status: 400 });
@@ -20,7 +20,6 @@ export async function POST(
     const event = await db.query.events.findFirst({ where: eq(events.id, id) });
     if (!event) return NextResponse.json({ error: "Event nicht gefunden" }, { status: 404 });
 
-    // Use pre-resolved coords from autocomplete, otherwise geocode
     let resolvedLat: number | null = typeof lat === "number" ? lat : null;
     let resolvedLng: number | null = typeof lng === "number" ? lng : null;
     if (resolvedLat === null || resolvedLng === null) {
@@ -39,12 +38,12 @@ export async function POST(
       lng: resolvedLng,
       canDrive: !!canDrive,
       seats: canDrive ? (seats ?? 0) : 0,
+      maxDetourKm: canDrive && typeof maxDetourKm === "number" ? maxDetourKm : null,
+      wantsReturn: !!wantsReturn,
       createdAt: new Date().toISOString(),
     });
 
-    const participant = await db.query.participants.findFirst({
-      where: eq(participants.id, pid),
-    });
+    const participant = await db.query.participants.findFirst({ where: eq(participants.id, pid) });
     return NextResponse.json(participant, { status: 201 });
   } catch (err) {
     console.error(err);

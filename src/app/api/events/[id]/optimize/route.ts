@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { optimizeCarpools, Person } from "@/lib/optimize";
+import { optimizeCarpools, Person, Algorithm } from "@/lib/optimize";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  const algorithm = (req.nextUrl.searchParams.get("algorithm") ?? "shortest") as Algorithm;
 
   const event = await db.query.events.findFirst({
     where: eq(events.id, id),
@@ -20,17 +21,15 @@ export async function GET(
     return NextResponse.json({ error: "Zieladresse konnte nicht geocodiert werden" }, { status: 422 });
   }
 
-  const withCoords = event.participants.filter((p) => p.lat != null && p.lng != null);
-  const people: Person[] = withCoords.map((p) => ({
-    id: p.id,
-    name: p.name,
-    address: p.address,
-    lat: p.lat!,
-    lng: p.lng!,
-    canDrive: p.canDrive,
-    seats: p.seats,
+  const withCoords = event.participants.filter(p => p.lat != null && p.lng != null);
+  const people: Person[] = withCoords.map(p => ({
+    id: p.id, name: p.name, address: p.address,
+    lat: p.lat!, lng: p.lng!,
+    canDrive: p.canDrive, seats: p.seats,
+    maxDetourKm: p.maxDetourKm ?? null,
+    wantsReturn: p.wantsReturn,
   }));
 
-  const result = optimizeCarpools(people, event.destLat, event.destLng);
+  const result = optimizeCarpools(people, event.destLat, event.destLng, event.costPerKm, algorithm);
   return NextResponse.json(result);
 }
