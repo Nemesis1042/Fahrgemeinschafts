@@ -135,24 +135,26 @@ function algorithmFewestCars(
   for (const driver of byCapacity) {
     if (remaining.length === 0) break;
     const current = assignments.get(driver.id)!;
-    // Assign nearest passengers until seat full
+    // Assign nearest eligible passengers until seats full
     while (current.length < driver.seats && remaining.length > 0) {
-      // Find nearest to driver among remaining
-      let bestIdx = 0, bestDist = Infinity;
       const lastLat = current.length ? current[current.length - 1].lat : driver.lat;
       const lastLng = current.length ? current[current.length - 1].lng : driver.lng;
+      const directKm = distanceKm(driver.lat, driver.lng, destLat, destLng);
+
+      // Find the nearest remaining passenger that doesn't violate maxDetourKm
+      let bestIdx = -1, bestDist = Infinity;
       for (let i = 0; i < remaining.length; i++) {
         const d = distanceKm(lastLat, lastLng, remaining[i].lat, remaining[i].lng);
-        if (d < bestDist) { bestDist = d; bestIdx = i; }
+        if (d >= bestDist) continue;
+        if (driver.maxDetourKm !== null) {
+          const { totalKm } = optimalPickupOrder(driver, [...current, remaining[i]], destLat, destLng);
+          if (totalKm - directKm > driver.maxDetourKm) continue; // skip for this driver only
+        }
+        bestDist = d;
+        bestIdx = i;
       }
-      // Check maxDetourKm
-      const candidate = remaining[bestIdx];
-      if (driver.maxDetourKm !== null) {
-        const { totalKm } = optimalPickupOrder(driver, [...current, candidate], destLat, destLng);
-        const directKm = distanceKm(driver.lat, driver.lng, destLat, destLng);
-        if (totalKm - directKm > driver.maxDetourKm) { remaining.splice(bestIdx, 1); continue; }
-      }
-      current.push(candidate);
+      if (bestIdx === -1) break; // no eligible passenger left for this driver
+      current.push(remaining[bestIdx]);
       remaining.splice(bestIdx, 1);
     }
   }

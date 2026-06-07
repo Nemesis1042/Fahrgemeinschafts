@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { participants } from "@/db/schema";
+import { events, participants } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { geocodeAddress } from "@/lib/geocode";
+
+/** Check admin PIN if the event has one. Returns a 403 Response on failure, null on success. */
+async function checkPin(eventId: string, providedPin: string | undefined): Promise<NextResponse | null> {
+  const event = await db.query.events.findFirst({ where: eq(events.id, eventId) });
+  if (!event) return NextResponse.json({ error: "Event nicht gefunden" }, { status: 404 });
+  if (event.adminPin && event.adminPin !== providedPin) {
+    return NextResponse.json({ error: "Falscher Admin-PIN" }, { status: 403 });
+  }
+  return null;
+}
 
 export async function PATCH(
   req: NextRequest,
@@ -11,7 +21,10 @@ export async function PATCH(
   try {
     const { id, pid } = await params;
     const body = await req.json();
-    const { name, address, canDrive, seats, lat, lng, wantsReturn, maxDetourKm } = body;
+    const { name, address, canDrive, seats, lat, lng, wantsReturn, maxDetourKm, adminPin } = body;
+
+    const pinError = await checkPin(id, adminPin);
+    if (pinError) return pinError;
 
     const existing = await db.query.participants.findFirst({
       where: and(eq(participants.id, pid), eq(participants.eventId, id)),
@@ -55,11 +68,22 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string; pid: string }> }
 ) {
   try {
     const { id, pid } = await params;
+
+    // PIN check — body is optional (DELETE without body still works for PIN-less events)
+    let adminPin: string | undefined;
+    try {
+      const body = await req.json();
+      adminPin = body?.adminPin;
+    } catch { /* no body — allowed */ }
+
+    const pinError = await checkPin(id, adminPin);
+    if (pinError) return pinError;
+
     const existing = await db.query.participants.findFirst({
       where: and(eq(participants.id, pid), eq(participants.eventId, id)),
     });

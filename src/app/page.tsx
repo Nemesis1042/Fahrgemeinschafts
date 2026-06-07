@@ -41,7 +41,7 @@ export default function Home() {
           lat: destCoords?.lat,
           lng: destCoords?.lng,
           adminPin: adminPin || undefined,
-          costPerKm: parseFloat(costPerKm) || 0.20,
+          costPerKm: (v => isNaN(v) ? 0.20 : v)(parseFloat(costPerKm)),
         }),
       });
       if (!res.ok) {

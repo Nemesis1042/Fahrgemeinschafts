@@ -66,8 +66,8 @@ function exportText(event: Event, result: OptimizeResult): string {
 
 // ── Edit Modal ───────────────────────────────────────────────────────────────
 
-function EditModal({ eventId, participant: p, onClose, onSaved }: {
-  eventId: string; participant: Participant; onClose: () => void; onSaved: () => void;
+function EditModal({ eventId, participant: p, adminPin, onClose, onSaved }: {
+  eventId: string; participant: Participant; adminPin?: string; onClose: () => void; onSaved: () => void;
 }) {
   const [name, setName] = useState(p.name);
   const [address, setAddress] = useState(p.address);
@@ -91,7 +91,7 @@ function EditModal({ eventId, participant: p, onClose, onSaved }: {
       const res = await fetch(`/api/events/${eventId}/participants/${p.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, address, canDrive, seats: canDrive ? seats : 0, wantsReturn, lat: addressCoords?.lat, lng: addressCoords?.lng }),
+        body: JSON.stringify({ name, address, canDrive, seats: canDrive ? seats : 0, wantsReturn, lat: addressCoords?.lat, lng: addressCoords?.lng, adminPin }),
       });
       if (!res.ok) throw new Error((await res.json()).error || "Fehler");
       const updated = await res.json();
@@ -305,7 +305,11 @@ export default function EventPage() {
 
   async function deleteParticipant(p: Participant) {
     setDeleteConfirm(null);
-    await fetch(`/api/events/${id}/participants/${p.id}`, { method: "DELETE" });
+    await fetch(`/api/events/${id}/participants/${p.id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ adminPin: verifiedPin || undefined }),
+    });
     load(); setResult(null);
   }
 
@@ -344,7 +348,7 @@ export default function EventPage() {
     <>
       {pinPending && <PinDialog onConfirm={handlePinConfirm} onCancel={() => setPinPending(null)} />}
       {editingParticipant && (
-        <EditModal eventId={id} participant={editingParticipant}
+        <EditModal eventId={id} participant={editingParticipant} adminPin={verifiedPin || undefined}
           onClose={() => setEditingParticipant(null)}
           onSaved={() => { setEditingParticipant(null); load(); setResult(null); }}
         />
